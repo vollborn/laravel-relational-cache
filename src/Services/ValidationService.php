@@ -17,12 +17,6 @@ class ValidationService
         if (!$cacheable instanceof Cacheable) {
             throw new InvalidArgumentException('Passed variable has to be instance of Cacheable.');
         }
-
-        $cacheableKey = $cacheable->getCacheKey();
-
-        if (!is_string($cacheableKey) && !is_numeric($cacheableKey)) {
-            throw new InvalidArgumentException('Cacheable key must be a string or numeric value.');
-        }
     }
 
     public function validateClassName(mixed $className): void

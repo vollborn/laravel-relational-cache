@@ -9,7 +9,7 @@ use Vollborn\LaravelRelationalCache\Services\DriverService;
 
 abstract class CacheManager
 {
-    private readonly string $driver;
+    private string $driver;
 
     abstract protected function definition(): CacheDefinition;
 
@@ -29,11 +29,11 @@ abstract class CacheManager
         );
     }
 
-    public function flush(): void
+    public function flush(): bool
     {
         $cacheKey = $this->definition()->getCacheKey();
 
-        Cache::driver($this->getDriver())->forget($cacheKey);
+        return Cache::driver($this->getDriver())->forget($cacheKey);
     }
 
     protected function getDriver(): string

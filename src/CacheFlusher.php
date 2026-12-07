@@ -77,6 +77,12 @@ readonly class CacheFlusher
         $redisPrefix = $this->getRedisPrefix($connection);
 
         $driver = $this->driverService->getDriver();
+
+        /**
+         * @var string $driverPrefix
+         *
+         * @phpstan-ignore-next-line
+         */
         $driverPrefix = Cache::driver($driver)->getPrefix();
 
         $driverPattern = $redisPrefix . $driverPrefix . $pattern;

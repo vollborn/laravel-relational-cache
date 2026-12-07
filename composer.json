@@ -54,7 +54,7 @@
             "pint --parallel --test",
             "rector --dry-run"
         ],
-        "test:unit": "pest --parallel --coverage --exactly=100",
+        "test:unit": "pest --coverage --exactly=100",
         "test:types": "phpstan",
         "test": [
             "@test:lint",

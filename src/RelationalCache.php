@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Vollborn\LaravelRelationalCache;
 
+use RuntimeException;
 use Vollborn\LaravelRelationalCache\Contracts\Cacheable;
 use Vollborn\LaravelRelationalCache\Services\DriverService;
 
@@ -33,6 +34,10 @@ readonly class RelationalCache
     {
         $cacheables ??= [];
         $classNames ??= [];
+
+        if ($cacheables === [] && $classNames === []) {
+            throw new RuntimeException('No cacheables or class names provided.');
+        }
 
         return $this->cacheFlusher->flush($cacheables, $classNames);
     }
