@@ -17,8 +17,10 @@ abstract class CacheManager
 
     public function get(): mixed
     {
-        $cacheKey = $this->definition()->getCacheKey();
-        $ttl = $this->definition()->getTtl();
+        $definition = $this->definition();
+
+        $cacheKey = $definition->getCacheKey();
+        $ttl = $definition->getTtl();
 
         return Cache::driver($this->getDriver())->remember(
             $cacheKey,

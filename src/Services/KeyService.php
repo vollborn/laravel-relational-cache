@@ -60,8 +60,7 @@ class KeyService
 
     private function getKeyForCacheable(Cacheable $cacheable): string
     {
-        /** @var string|numeric $cacheableKey */
-        $cacheableKey = $cacheable->getKey();
+        $cacheableKey = $cacheable->getCacheKey();
 
         return $this->convertClassToCacheKey($cacheable::class, (string) $cacheableKey);
     }

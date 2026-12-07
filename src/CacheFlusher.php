@@ -104,7 +104,7 @@ readonly class CacheFlusher
             $currentKeys = array_map(static fn (string $key) => Str::after($key, $driverPrefix), $keys);
 
             array_push($removeKeys, ...$currentKeys);
-        } while ($cursor !== '0');
+        } while ($cursor !== '0' && $cursor !== 0);
 
         return $removeKeys;
     }

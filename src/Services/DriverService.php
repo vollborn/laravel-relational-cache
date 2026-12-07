@@ -10,6 +10,9 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use RuntimeException;
 
+/**
+ * @internal
+ */
 class DriverService
 {
     private readonly string $driver;
@@ -43,7 +46,7 @@ class DriverService
 
     public function getConnection(): PhpRedisConnection
     {
-        if (!isset($this->connection)) {
+        if (isset($this->connection)) {
             return $this->connection;
         }
 

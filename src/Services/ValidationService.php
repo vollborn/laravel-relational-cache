@@ -7,6 +7,9 @@ namespace Vollborn\LaravelRelationalCache\Services;
 use InvalidArgumentException;
 use Vollborn\LaravelRelationalCache\Contracts\Cacheable;
 
+/**
+ * @internal
+ */
 class ValidationService
 {
     public function validateCacheable(mixed $cacheable): void
@@ -15,7 +18,7 @@ class ValidationService
             throw new InvalidArgumentException('Passed variable has to be instance of Cacheable.');
         }
 
-        $cacheableKey = $cacheable->getKey();
+        $cacheableKey = $cacheable->getCacheKey();
 
         if (!is_string($cacheableKey) && !is_numeric($cacheableKey)) {
             throw new InvalidArgumentException('Cacheable key must be a string or numeric value.');
