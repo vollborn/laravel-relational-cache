@@ -334,3 +334,9 @@ RelationalCache::flush(
 
 This project certainly is not perfect, so help is always wanted! Feel free to open a merge request!
 
+
+
+## AI Usage
+
+This project is handwritten and checked with AI. The unit tests are - currently - completely written by AI.
+<br>Please do not contribute any AI code, unless you tested and reviewed the generated code.
