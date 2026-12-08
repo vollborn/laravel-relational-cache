@@ -13,6 +13,7 @@ use RuntimeException;
 use Throwable;
 use Vollborn\LaravelRelationalCache\Services\DriverService;
 use Vollborn\LaravelRelationalCache\Services\KeyService;
+use Vollborn\LaravelRelationalCache\Services\ValidationService;
 use Vollborn\LaravelRelationalCache\Traits\Dependencies\DependsOnCacheable;
 use Vollborn\LaravelRelationalCache\Traits\Dependencies\DependsOnClass;
 
@@ -32,14 +33,18 @@ class CacheFlusher
 
     public function name(?string $cacheName = null): self
     {
-        $this->cacheName = $cacheName ?: null;
+        if ($cacheName !== null) {
+            app(ValidationService::class)->validateCacheName($cacheName);
+        }
+
+        $this->cacheName = $cacheName;
 
         return $this;
     }
 
     public function flush(): bool
     {
-        if ($this->dependencyKeys === [] && !$this->cacheName) {
+        if ($this->dependencyKeys === [] && $this->cacheName === null) {
             throw new InvalidArgumentException('No cache name or dependencies provided.');
         }
 

@@ -12,6 +12,19 @@ use Vollborn\LaravelRelationalCache\Contracts\Cacheable;
  */
 class ValidationService
 {
+    public function validateCacheName(string $name): void
+    {
+        if ($name === '') {
+            throw new InvalidArgumentException('Cache name must not be empty.');
+        }
+
+        $result = preg_match('/^[a-zA-Z0-9_-]+\z/', $name) === 1;
+
+        if (!$result) {
+            throw new InvalidArgumentException('Cache name must be alphanumeric, underscore or dash.');
+        }
+    }
+
     public function validateCacheable(mixed $cacheable): void
     {
         if (!$cacheable instanceof Cacheable) {

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Vollborn\LaravelRelationalCache\Services;
 
 use Illuminate\Support\Facades\Config;
-use Illuminate\Support\Str;
 
 /**
  * @internal
@@ -14,13 +13,13 @@ class KeyService
 {
     public function getKeyForClass(string $className, ?string $classKey = null): string
     {
-        if (!empty($classKey)) {
+        if ($classKey !== null) {
             $classKey = bin2hex($classKey);
         } else {
             $classKey = '.';
         }
 
-        return '_' . Str::slug($className) . '-' . $classKey . '_';
+        return '_' . $this->prepareClassName($className) . '-' . $classKey . '_';
     }
 
     /**
@@ -28,9 +27,10 @@ class KeyService
      */
     public function constructKey(string $cacheName, array $keyParts): string
     {
+        app(ValidationService::class)->validateCacheName($cacheName);
         sort($keyParts);
 
-        return $this->getPrefix() . Str::slug($cacheName) . ':' . implode('', $keyParts);
+        return $this->getPrefix() . $cacheName . ':' . implode('', $keyParts);
     }
 
     /**
@@ -38,14 +38,15 @@ class KeyService
      */
     public function constructPattern(array $keyParts, ?string $cacheName = null): string
     {
-        sort($keyParts);
-
         $pattern = $this->getPrefix();
 
-        if ($cacheName) {
-            $pattern .= Str::slug($cacheName) . ':';
+        if ($cacheName !== null) {
+            app(ValidationService::class)->validateCacheName($cacheName);
+
+            $pattern .= $cacheName . ':';
         }
 
+        sort($keyParts);
         $pattern .= '*' . implode('*', $keyParts) . '*';
 
         return $pattern;
@@ -54,5 +55,10 @@ class KeyService
     private function getPrefix(): string
     {
         return Config::string('relational-cache.cache_prefix', 'rc:');
+    }
+
+    private function prepareClassName(string $className): string
+    {
+        return strtolower(preg_replace('/[^a-zA-Z0-9]/', '-', $className));
     }
 }

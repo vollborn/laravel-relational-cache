@@ -7,6 +7,7 @@ namespace Vollborn\LaravelRelationalCache;
 use Illuminate\Support\Facades\Config;
 use InvalidArgumentException;
 use Vollborn\LaravelRelationalCache\Services\KeyService;
+use Vollborn\LaravelRelationalCache\Services\ValidationService;
 use Vollborn\LaravelRelationalCache\Traits\Dependencies\DependsOnCacheable;
 use Vollborn\LaravelRelationalCache\Traits\Dependencies\DependsOnClass;
 
@@ -27,9 +28,7 @@ class CacheDefinition
 
     public function __construct(private readonly string $name)
     {
-        if (empty($this->name)) {
-            throw new InvalidArgumentException('The cache name must not be empty.');
-        }
+        app(ValidationService::class)->validateCacheName($this->name);
 
         $defaultTtl = Config::integer('relational-cache.default_ttl');
 
