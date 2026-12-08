@@ -43,19 +43,10 @@ class CacheFlusher
             throw new InvalidArgumentException('No cache name or dependencies provided.');
         }
 
-        $pattern = $this->getFlushPattern();
+        $keyService = app(KeyService::class);
+        $pattern = $keyService->constructPattern($this->dependencyKeys, $this->cacheName);
 
         return $this->flushKeysByPattern($pattern);
-    }
-
-    private function getFlushPattern(): string
-    {
-        $keyService = app(KeyService::class);
-
-        $keyParts = $this->dependencyKeys;
-        sort($keyParts);
-
-        return $keyService->constructPattern($keyParts, $this->cacheName);
     }
 
     private function flushKeysByPattern(string $pattern): bool

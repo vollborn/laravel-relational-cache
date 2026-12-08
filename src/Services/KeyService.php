@@ -28,6 +28,8 @@ class KeyService
      */
     public function constructKey(string $cacheName, array $keyParts): string
     {
+        sort($keyParts);
+
         return $this->getPrefix() . Str::slug($cacheName) . ':' . implode('', $keyParts);
     }
 
@@ -36,6 +38,8 @@ class KeyService
      */
     public function constructPattern(array $keyParts, ?string $cacheName = null): string
     {
+        sort($keyParts);
+
         $pattern = $this->getPrefix();
 
         if ($cacheName) {
