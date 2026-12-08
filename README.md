@@ -113,9 +113,10 @@ Or - for example - for all user dashboards using the `RelationalCache` facade:
 ```php
 use Vollborn\LaravelRelationalCache\Facades\RelationalCache;
 
-RelationalCache::flush(
-    classNames: [User::class, Dashboard::class]
-);
+RelationalCache::prepareFlush()
+    ->dependsOnClass(User::class)
+    ->dependsOnClass(Dashboard::class)
+    ->flush();
 ```
 
 ... or all dashboards for just a single user:
@@ -123,13 +124,23 @@ RelationalCache::flush(
 ```php
 use Vollborn\LaravelRelationalCache\Facades\RelationalCache;
 
-RelationalCache::flush(
-    cacheables: [Auth::user()],
-    classNames: [Dashboard::class]
-);
+RelationalCache::prepareFlush()
+    ->dependsOnCacheable(Auth::user())
+    ->dependsOnClass(Dashboard::class)
+    ->flush();
 ```
 
-I think you get the gist. In contrast to the built-in cache tags, the order of passed parameters is NOT relevant for the facades `flush()` method.
+... or just all caches with the name `dashboard-data`:
+
+```php
+use Vollborn\LaravelRelationalCache\Facades\RelationalCache;
+
+RelationalCache::prepareFlush()
+    ->name('dashboard-data')
+    ->flush();
+```
+
+I think you get the gist. In contrast to the built-in cache tags, the order of passed parameters is NOT relevant in this package.
 
 
 
@@ -210,13 +221,15 @@ class UserFeedCache extends CacheManager {
         return RelationalCache::define('feed')
             ->dependsOnCacheable($this->user)
             ->dependsOnClass(User::class)
+            ->dependsOnClass(Post::class)
             ->remember(60);
     }
 }
 ```
 
-The example now defines the name to be `feed`, the relation to our passed user and a TTL of 60 seconds.
-<br>Please note: to set the user as related, it must implement the `Cacheable` interface like this:
+The example now defines the name to be `feed`, the relation to our passed user and a TTL of 60 seconds. The cache name must consist of alphanumerical characters and/or dashes.
+
+Please note: to set the user as related, it must implement the `Cacheable` interface like this:
 
 ```php
 use Vollborn\LaravelRelationalCache\Contracts\Cacheable;
@@ -257,7 +270,7 @@ class UserFeedCache extends CacheManager {
         return RelationalCache::define('feed')
             ->dependsOnCacheable($this->user)
             ->dependsOnClass(User::class)
-            ->dependsOnClass(self::class)
+            ->dependsOnClass(Post::class)
             ->remember(60);
     }
 
@@ -277,7 +290,7 @@ For better IDE support, you can also add a doc block like this to the class:
 /**
  * @method Post[] get()
  */
-class UserDashboardCache extends CacheManager {
+class UserFeedCache extends CacheManager {
     // ...
 }
 ```
@@ -308,14 +321,24 @@ $cache->flush();
 
 You can also flush caches globally by their dependencies.
 
-For example, since the cache adds the `->dependsOnClass(self::class)`, we can delete all user feed caches at once:
+For example, to flush all caches named `feed`:
 
 ```php
 use Vollborn\LaravelRelationalCache\Facades\RelationalCache;
 
-RelationalCache::flush(
-    classNames: [UserFeedCache::class]
-);
+RelationalCache::prepareFlush()
+    ->name('feed')
+    ->flush();
+```
+
+Or to flush all caches related to posts:
+
+```php
+use Vollborn\LaravelRelationalCache\Facades\RelationalCache;
+
+RelationalCache::prepareFlush()
+    ->dependsOnClass(Post::class)
+    ->flush();
 ```
 
 Or if a users' preferences get updated, we could delete all caches related to that user, for example all dashboard *and* feed data:
@@ -323,9 +346,9 @@ Or if a users' preferences get updated, we could delete all caches related to th
 ```php
 use Vollborn\LaravelRelationalCache\Facades\RelationalCache;
 
-RelationalCache::flush(
-    cacheables: [Auth::user()]
-);
+RelationalCache::prepareFlush()
+    ->dependsOnCacheable(Auth::user())
+    ->flush();
 ```
 
 
