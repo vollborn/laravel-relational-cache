@@ -96,9 +96,11 @@ it('flushes caches by class while preserving unrelated cache entries', function 
     $matchingManager->get();
     $unrelatedManager->get();
 
-    $removedKeys = RelationalCache::flush(classNames: [stdClass::class]);
+    $flushed = RelationalCache::prepareFlush()
+        ->dependsOnClass(stdClass::class)
+        ->flush();
 
-    expect($removedKeys)->toContain($matchingKey)
+    expect($flushed)->toBeTrue()
         ->and(Cache::driver('redis')->get($matchingKey))->toBeNull()
         ->and(Cache::driver('redis')->get($unrelatedKey))->toBe('unrelated');
 });
@@ -125,9 +127,11 @@ it('flushes caches by cacheable dependency without affecting other dependencies'
     $secondMatchingManager->get();
     $unrelatedManager->get();
 
-    $removedKeys = RelationalCache::flush(cacheables: [$sharedDependency]);
+    $flushed = RelationalCache::prepareFlush()
+        ->dependsOnCacheable($sharedDependency)
+        ->flush();
 
-    expect($removedKeys)->toHaveCount(2)
+    expect($flushed)->toBeTrue()
         ->and($matchingManager->get())->toBe('matching')
         ->and($matchingManager->getAccessorCalls())->toBe(2)
         ->and($secondMatchingManager->get())->toBe('second matching')
@@ -169,12 +173,15 @@ it('flushes only the intersection of cacheable and class dependencies', function
     $cacheableOnlyManager->get();
     $classOnlyManager->get();
 
-    $removedKeys = RelationalCache::flush(
-        cacheables: [$secondDependency, $firstDependency],
-        classNames: [ArrayObject::class, stdClass::class],
-    );
+    $flushed = RelationalCache::prepareFlush()
+        ->dependsOnCacheable($secondDependency)
+        ->dependsOnCacheable($firstDependency)
+        ->dependsOnClass(ArrayObject::class)
+        ->dependsOnClass(stdClass::class)
+        ->flush();
 
-    expect($removedKeys)->toBe([$matchingKey])
+    expect($flushed)->toBeTrue()
+        ->and(Cache::driver('redis')->get($matchingKey))->toBeNull()
         ->and($matchingManager->get())->toBe('matching')
         ->and($matchingManager->getAccessorCalls())->toBe(2)
         ->and($cacheableOnlyManager->get())->toBe('cacheable only')
@@ -183,13 +190,84 @@ it('flushes only the intersection of cacheable and class dependencies', function
         ->and($classOnlyManager->getAccessorCalls())->toBe(1);
 });
 
+it('flushes by exact cache name and leaves similar and unmatched names intact', function (): void {
+    $matchingManager = new CacheFixtureManager(name: 'dashboard', value: 'matching');
+    $similarManager = new CacheFixtureManager(name: 'dashboard-summary', value: 'similar');
+    $matchingKey = RelationalCache::define('dashboard')->getCacheKey();
+    $similarKey = RelationalCache::define('dashboard-summary')->getCacheKey();
+
+    $matchingManager->get();
+    $similarManager->get();
+
+    expect(RelationalCache::prepareFlush()->name('dashboard')->flush())->toBeTrue()
+        ->and(Cache::driver('redis')->get($matchingKey))->toBeNull()
+        ->and(Cache::driver('redis')->get($similarKey))->toBe('similar')
+        ->and(RelationalCache::prepareFlush()->name('missing-cache')->flush())->toBeTrue()
+        ->and(Cache::driver('redis')->get($similarKey))->toBe('similar');
+});
+
+it('flushes a class dependency with only the matching class key', function (): void {
+    $matchingKey = RelationalCache::define('keyed-class')
+        ->dependsOnClass(stdClass::class, 'selected')
+        ->getCacheKey();
+    $unrelatedKey = RelationalCache::define('keyed-class')
+        ->dependsOnClass(stdClass::class, 'unselected')
+        ->getCacheKey();
+
+    Cache::driver('redis')->put($matchingKey, 'matching', 300);
+    Cache::driver('redis')->put($unrelatedKey, 'unrelated', 300);
+
+    $flushed = RelationalCache::prepareFlush()
+        ->dependsOnClass(stdClass::class, 'selected')
+        ->flush();
+
+    expect($flushed)->toBeTrue()
+        ->and(Cache::driver('redis')->get($matchingKey))->toBeNull()
+        ->and(Cache::driver('redis')->get($unrelatedKey))->toBe('unrelated');
+});
+
+it('escapes special cacheable keys when matching dependencies', function (): void {
+    $specialDependency = new CacheableFixture('user*');
+    $similarDependency = new CacheableFixture('user42');
+    $matchingManager = new CacheFixtureManager(
+        name: 'escaped-dependency-match',
+        cacheables: [$specialDependency],
+        value: 'matching',
+    );
+    $unrelatedManager = new CacheFixtureManager(
+        name: 'escaped-dependency-unrelated',
+        cacheables: [$similarDependency],
+        value: 'unrelated',
+    );
+    $matchingKey = RelationalCache::define('escaped-dependency-match')
+        ->dependsOnCacheable($specialDependency)
+        ->getCacheKey();
+    $unrelatedKey = RelationalCache::define('escaped-dependency-unrelated')
+        ->dependsOnCacheable($similarDependency)
+        ->getCacheKey();
+
+    $matchingManager->get();
+    $unrelatedManager->get();
+
+    $flushed = RelationalCache::prepareFlush()
+        ->dependsOnCacheable($specialDependency)
+        ->flush();
+
+    expect($flushed)->toBeTrue()
+        ->and(Cache::driver('redis')->get($matchingKey))->toBeNull()
+        ->and(Cache::driver('redis')->get($unrelatedKey))->toBe('unrelated');
+});
+
 it('rejects invalid cache definitions and flush arguments', function (): void {
     expect(fn () => RelationalCache::define(''))->toThrow(InvalidArgumentException::class)
         ->and(fn () => RelationalCache::define('negative-ttl')->remember(-1))->toThrow(InvalidArgumentException::class)
+        // @phpstan-ignore argument.type (intentionally invalid class name verifies runtime validation)
         ->and(fn () => RelationalCache::define('invalid-class')->dependsOnClass('MissingFixtureClass'))->toThrow(InvalidArgumentException::class)
-        ->and(fn () => RelationalCache::flush(cacheables: [new stdClass()]))->toThrow(InvalidArgumentException::class)
-        ->and(fn () => RelationalCache::flush(classNames: ['MissingFixtureClass']))->toThrow(InvalidArgumentException::class)
-        ->and(fn () => RelationalCache::flush())->toThrow(RuntimeException::class);
+        ->and(fn () => RelationalCache::define('invalid_name'))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => RelationalCache::prepareFlush()->name('invalid_name'))->toThrow(InvalidArgumentException::class)
+        // @phpstan-ignore argument.type (intentionally invalid class name verifies runtime validation)
+        ->and(fn () => RelationalCache::prepareFlush()->dependsOnClass('MissingFixtureClass'))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => RelationalCache::prepareFlush()->flush())->toThrow(InvalidArgumentException::class);
 });
 
 it('requires a Redis cache driver', function (): void {

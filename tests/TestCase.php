@@ -70,7 +70,7 @@ abstract class TestCase extends BaseTestCase
             ],
             'relational-cache' => [
                 'driver'       => 'redis',
-                'cache_prefix' => 'rc',
+                'cache_prefix' => 'rc:',
                 'default_ttl'  => 300,
             ],
         ]));
