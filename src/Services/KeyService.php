@@ -70,9 +70,9 @@ class KeyService
     {
         try {
             $unaliased = new ReflectionClass($className)->getName();
-        } catch (ReflectionException $exception) {
+        } catch (ReflectionException $reflectionException) {
             // class should always exist, since it is validated before
-            throw new RuntimeException('Class does not exist: ' . $className, previous: $exception);
+            throw new RuntimeException('Class does not exist: ' . $className, previous: $reflectionException);
         }
 
         $loweredUnaliased = strtolower($unaliased);
