@@ -7,6 +7,9 @@ use Vollborn\LaravelRelationalCache\Services\ValidationService;
 
 trait DependsOnClass
 {
+    /**
+     * @param class-string $className
+     */
     public function dependsOnClass(string $className, ?string $classKey = null): self
     {
         app(ValidationService::class)->validateClassName($className);

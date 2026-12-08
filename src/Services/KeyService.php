@@ -14,6 +14,9 @@ use RuntimeException;
  */
 class KeyService
 {
+    /**
+     * @param class-string $className
+     */
     public function getKeyForClass(string $className, ?string $classKey = null): string
     {
         if ($classKey !== null) {
@@ -60,6 +63,9 @@ class KeyService
         return Config::string('relational-cache.cache_prefix', 'rc:');
     }
 
+    /**
+     * @param class-string $className
+     */
     private function prepareClassName(string $className): string
     {
         try {
