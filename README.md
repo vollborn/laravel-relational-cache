@@ -23,7 +23,7 @@ Imagine an application, where a single user can have multiple dashboards, with p
 Cache::tags([
     'dashboard:home',
     'user:1'
-])->put('dashboard_data', 'example value');
+])->put('dashboard-data', 'example value');
 ```
 
 If we update the `home` dashboard, for example during a deployment, the cache must be cleared. Of course, we could let the cache expire, but flushing it would be less error-prone for active users. Since only the `home` dashboard has changed, we only want to flush related caches. Re-computing all caches can be very expensive and time-consuming.
@@ -31,7 +31,7 @@ If we update the `home` dashboard, for example during a deployment, the cache mu
 Logically, we would try something like this:
 
 ```php
-Cache::tags(['dashboard:home'])->forget('dashboard_data');
+Cache::tags(['dashboard:home'])->forget('dashboard-data');
 ```
 
 ... only to realize, that this will not work.
@@ -42,7 +42,7 @@ foreach (User::all() as $user) {
     Cache::tags([
         'dashboard:home',
         'user:' . $user->id
-    ])->forget('dashboard_data');
+    ])->forget('dashboard-data');
 }
 ```
 
@@ -70,7 +70,7 @@ class UserDashboardCache extends CacheManager {
 
     protected function definition(): CacheDefinition
     {
-        return RelationalCache::define('dashboard_data')
+        return RelationalCache::define('dashboard-data')
             ->dependsOnCacheable($this->user)
             ->dependsOnCacheable($this->dashboard)
             ->dependsOnClass(User::class)

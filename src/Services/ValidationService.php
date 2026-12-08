@@ -18,10 +18,10 @@ class ValidationService
             throw new InvalidArgumentException('Cache name must not be empty.');
         }
 
-        $result = preg_match('/^[a-zA-Z0-9_-]+\z/', $name) === 1;
+        $result = preg_match('/^[a-zA-Z0-9-]+\z/', $name) === 1;
 
         if (!$result) {
-            throw new InvalidArgumentException('Cache name must be alphanumeric, underscore or dash.');
+            throw new InvalidArgumentException('Cache name must be alphanumeric or dash.');
         }
     }
 

@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Vollborn\LaravelRelationalCache\Services;
 
 use Illuminate\Support\Facades\Config;
+use ReflectionClass;
+use ReflectionException;
+use RuntimeException;
 
 /**
  * @internal
@@ -59,6 +62,34 @@ class KeyService
 
     private function prepareClassName(string $className): string
     {
-        return strtolower(preg_replace('/[^a-zA-Z0-9]/', '-', $className));
+        try {
+            $unaliased = new ReflectionClass($className)->getName();
+        } catch (ReflectionException $exception) {
+            // class should always exist, since it is validated before
+            throw new RuntimeException('Class does not exist: ' . $className, previous: $exception);
+        }
+
+        $loweredUnaliased = strtolower($unaliased);
+        $encoded = '';
+
+        foreach (str_split($loweredUnaliased) as $char) {
+            if ($char === '\\') {
+                $encoded .= '.';
+
+                continue;
+            }
+
+            $isSpecialChar = !preg_match('/[a-zA-Z0-9]/', $char);
+
+            if ($isSpecialChar) {
+                $encoded .= '~' . bin2hex($char);
+
+                continue;
+            }
+
+            $encoded .= $char;
+        }
+
+        return $encoded;
     }
 }
