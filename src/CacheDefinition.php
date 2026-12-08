@@ -6,21 +6,19 @@ namespace Vollborn\LaravelRelationalCache;
 
 use Illuminate\Support\Facades\Config;
 use InvalidArgumentException;
-use Vollborn\LaravelRelationalCache\Contracts\Cacheable;
 use Vollborn\LaravelRelationalCache\Services\KeyService;
-use Vollborn\LaravelRelationalCache\Services\ValidationService;
+use Vollborn\LaravelRelationalCache\Traits\Dependencies\DependsOnCacheable;
+use Vollborn\LaravelRelationalCache\Traits\Dependencies\DependsOnClass;
 
 class CacheDefinition
 {
-    /**
-     * @var Cacheable[]
-     */
-    protected array $dependsOnCacheables = [];
+    use DependsOnCacheable;
+    use DependsOnClass;
 
     /**
      * @var string[]
      */
-    protected array $dependsOnClasses = [];
+    protected array $dependencyKeys = [];
 
     /**
      * @var int<0, max>
@@ -40,22 +38,6 @@ class CacheDefinition
         }
 
         $this->ttl = $defaultTtl;
-    }
-
-    public function dependsOnCacheable(Cacheable $cacheable): self
-    {
-        app(ValidationService::class)->validateCacheable($cacheable);
-        $this->dependsOnCacheables[] = $cacheable;
-
-        return $this;
-    }
-
-    public function dependsOnClass(string $className): self
-    {
-        app(ValidationService::class)->validateClassName($className);
-        $this->dependsOnClasses[] = $className;
-
-        return $this;
     }
 
     public function remember(int $ttl): self
@@ -81,11 +63,6 @@ class CacheDefinition
     {
         $keyService = app(KeyService::class);
 
-        $keyParts = [
-            ...$keyService->mapKeys($this->dependsOnCacheables, $this->dependsOnClasses),
-            $this->name,
-        ];
-
-        return $keyService->constructKey($keyParts);
+        return $keyService->constructKey($this->name, $this->dependencyKeys);
     }
 }

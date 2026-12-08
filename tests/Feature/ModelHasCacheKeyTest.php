@@ -13,7 +13,7 @@ it('allows model to implement and use the ModelHasCacheKey trait', function (): 
 
     $model->id = 42;
 
-    expect($model->getCacheKey())->toBe(42);
+    expect($model->getCacheKey())->toBe('42');
 
     $model->setKeyType('string');
     $model->id = 'model-key';

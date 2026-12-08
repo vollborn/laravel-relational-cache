@@ -7,71 +7,58 @@ namespace Vollborn\LaravelRelationalCache;
 use Illuminate\Redis\Connections\PhpRedisConnection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
-use Psr\SimpleCache\InvalidArgumentException;
+use InvalidArgumentException;
 use Redis;
 use RuntimeException;
-use Vollborn\LaravelRelationalCache\Contracts\Cacheable;
+use Throwable;
 use Vollborn\LaravelRelationalCache\Services\DriverService;
 use Vollborn\LaravelRelationalCache\Services\KeyService;
-use Vollborn\LaravelRelationalCache\Services\ValidationService;
+use Vollborn\LaravelRelationalCache\Traits\Dependencies\DependsOnCacheable;
+use Vollborn\LaravelRelationalCache\Traits\Dependencies\DependsOnClass;
 
-/**
- * @internal
- */
-readonly class CacheFlusher
+class CacheFlusher
 {
-    public function __construct(private DriverService $driverService) {}
+    use DependsOnCacheable;
+    use DependsOnClass;
 
     /**
-     * @param Cacheable[] $cacheables
-     * @param string[] $classNames
-     * @return string[]
+     * @var string[]
      */
-    public function flush(array $cacheables, array $classNames): array
+    protected array $dependencyKeys = [];
+
+    protected ?string $cacheName = null;
+
+    public function __construct(private readonly DriverService $driverService) {}
+
+    public function name(?string $cacheName = null): self
     {
-        $this->validateParameters($cacheables, $classNames);
+        $this->cacheName = $cacheName ?: null;
 
-        $pattern = $this->getFlushPattern($cacheables, $classNames);
-        $keys = $this->getFlushKeys($pattern);
-
-        $this->forgetKeys($keys);
-
-        return $keys;
+        return $this;
     }
 
-    /**
-     * @param Cacheable[] $cacheables
-     * @param string[] $classNames
-     */
-    private function validateParameters(array $cacheables, array $classNames): void
+    public function flush(): bool
     {
-        $validationService = app(ValidationService::class);
-
-        foreach ($cacheables as $cacheable) {
-            $validationService->validateCacheable($cacheable);
+        if ($this->dependencyKeys === [] && !$this->cacheName) {
+            throw new InvalidArgumentException('No cache name or dependencies provided.');
         }
 
-        foreach ($classNames as $className) {
-            $validationService->validateClassName($className);
-        }
+        $pattern = $this->getFlushPattern();
+
+        return $this->flushKeysByPattern($pattern);
     }
 
-    /**
-     * @param Cacheable[] $cacheables
-     * @param string[] $classNames
-     */
-    private function getFlushPattern(array $cacheables, array $classNames): string
+    private function getFlushPattern(): string
     {
-        $cacheKeyService = app(KeyService::class);
-        $keyParts = $cacheKeyService->mapKeys($cacheables, $classNames);
+        $keyService = app(KeyService::class);
 
-        return $cacheKeyService->constructPattern($keyParts);
+        $keyParts = $this->dependencyKeys;
+        sort($keyParts);
+
+        return $keyService->constructPattern($keyParts, $this->cacheName);
     }
 
-    /**
-     * @return string[]
-     */
-    private function getFlushKeys(string $pattern): array
+    private function flushKeysByPattern(string $pattern): bool
     {
         $connection = $this->driverService->getConnection();
         $redisPrefix = $this->getRedisPrefix($connection);
@@ -86,9 +73,9 @@ readonly class CacheFlusher
         $driverPrefix = Cache::driver($driver)->getPrefix();
 
         $driverPattern = $redisPrefix . $driverPrefix . $pattern;
-
         $cursor = null;
-        $removeKeys = [];
+
+        $success = true;
 
         do {
             /** @var array{0: int|string, 1: array<string>}|false $result */
@@ -107,12 +94,15 @@ readonly class CacheFlusher
                 continue;
             }
 
-            $currentKeys = array_map(static fn (string $key) => Str::after($key, $driverPrefix), $keys);
+            $flushKeys = array_map(static fn (string $key) => Str::after($key, $driverPrefix), $keys);
+            $hasFlushed = $this->flushKeys($flushKeys);
 
-            array_push($removeKeys, ...$currentKeys);
+            if (!$hasFlushed) {
+                $success = false;
+            }
         } while ($cursor !== '0' && $cursor !== 0);
 
-        return $removeKeys;
+        return $success;
     }
 
     private function getRedisPrefix(PhpRedisConnection $connection): string
@@ -135,15 +125,15 @@ readonly class CacheFlusher
     /**
      * @param string[] $keys
      */
-    private function forgetKeys(array $keys): void
+    private function flushKeys(array $keys): bool
     {
         $driver = $this->driverService->getDriver();
 
         try {
-            Cache::driver($driver)->deleteMultiple($keys);
-        } catch (InvalidArgumentException $invalidArgumentException) {
+            return Cache::driver($driver)->deleteMultiple($keys);
+        } catch (Throwable $throwable) {
             // should not be possible in current implementation
-            throw new RuntimeException(message: 'Unexpected error.', previous: $invalidArgumentException);
+            throw new RuntimeException(message: 'Unexpected error.', previous: $throwable);
         }
     }
 }

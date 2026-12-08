@@ -25,7 +25,7 @@ abstract class CacheManager
         return Cache::driver($this->getDriver())->remember(
             $cacheKey,
             $ttl,
-            fn (): mixed => $this->accessor()
+            fn (): mixed => $this->accessor(),
         );
     }
 

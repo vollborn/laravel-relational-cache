@@ -12,9 +12,9 @@ use Vollborn\LaravelRelationalCache\Contracts\Cacheable;
 
 final readonly class CacheableFixture implements Cacheable
 {
-    public function __construct(private string|int $cacheKey) {}
+    public function __construct(private string $cacheKey) {}
 
-    public function getCacheKey(): string|int
+    public function getCacheKey(): string
     {
         return $this->cacheKey;
     }

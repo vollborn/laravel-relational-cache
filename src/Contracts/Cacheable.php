@@ -6,5 +6,5 @@ namespace Vollborn\LaravelRelationalCache\Contracts;
 
 interface Cacheable
 {
-    public function getCacheKey(): string|int;
+    public function getCacheKey(): string;
 }

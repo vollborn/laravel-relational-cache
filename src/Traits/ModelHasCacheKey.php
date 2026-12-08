@@ -8,7 +8,7 @@ use InvalidArgumentException;
 
 trait ModelHasCacheKey
 {
-    public function getCacheKey(): string|int
+    public function getCacheKey(): string
     {
         $key = $this->getKey();
 
@@ -16,6 +16,6 @@ trait ModelHasCacheKey
             throw new InvalidArgumentException('Cacheable key must be a string or integer value.');
         }
 
-        return $key;
+        return (string) $key;
     }
 }

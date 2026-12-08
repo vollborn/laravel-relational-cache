@@ -6,10 +6,11 @@ namespace Vollborn\LaravelRelationalCache\Facades;
 
 use Illuminate\Support\Facades\Facade;
 use Vollborn\LaravelRelationalCache\CacheDefinition;
+use Vollborn\LaravelRelationalCache\CacheFlusher;
 
 /**
  * @method static CacheDefinition define(string $name)
- * @method static string[] flush(array<mixed>|null $cacheables = null, array<mixed>|null $classNames = null)
+ * @method static CacheFlusher prepareFlush()
  */
 class RelationalCache extends Facade
 {
